@@ -116,6 +116,7 @@
     <div class="subtitle">Order Placement, Exact Route Tracking, Live Map &amp; Instant Delay Alerts</div>
 
     <div id="alertsSection"></div>
+    <div id="reorderAlertSection"></div>
     <div class="card">
       <h2 style="margin-top:0; font-size:18px;">Inventory Shortage Predictor &amp; Restock Recommendations</h2>
       <table>
@@ -231,7 +232,7 @@
     let shipmentsCache = [];
     let selectedShipmentId = null;
 
-    const map = L.map("map").setView([42.0, -73.8], 6);
+    const map = L.map("map").setView([13.5, 77.5], 6);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 18,
       attribution: "&copy; OpenStreetMap contributors"
@@ -338,21 +339,54 @@
           ${itemsHtml}
         </div>`;
     }
+    function renderImmediateReorderAlert(items) {
+      const alertBox = document.getElementById("reorderAlertSection");
+      const urgentItems = items.filter((p) => p.risk === "Critical");
+
+      if (urgentItems.length === 0) {
+        alertBox.innerHTML = "";
+        return;
+      }
+
+      const detailsHtml = urgentItems
+        .map(
+          (p) => `
+          <div class="alert-item">
+            <strong>REORDER IMMEDIATELY — ${escapeHtml(p.branch)}:</strong>
+            ${escapeHtml(p.action)} (${p.days_left} days left; ${escapeHtml(p.reason)})
+          </div>`
+        )
+        .join("");
+
+      alertBox.innerHTML = `
+        <div class="alert-box" style="background:#fff7ed; border-color:#ea580c;">
+          <h2 style="color:#9a3412;">Immediate Reorder Signal (${urgentItems.length})</h2>
+          ${detailsHtml}
+        </div>`;
+    }
+
     async function refreshInventory() {
       const res = await fetch("/api/inventory/predictions");
       const items = await res.json();
-      const tbody = document.getElementById("inventoryBody");
+      renderImmediateReorderAlert(items);
 
+      const tbody = document.getElementById("inventoryBody");
       tbody.innerHTML = items.map((p) => {
         const bg = p.risk === "Critical" ? "#fee2e2" : p.risk === "Warning" ? "#fef3c7" : "#dcfce7";
         const fg = p.risk === "Critical" ? "#991b1b" : p.risk === "Warning" ? "#92400e" : "#166534";
+        const urgentBadge = p.risk === "Critical"
+          ? `<span class="badge" style="background:#dc2626; color:#ffffff; margin-left:6px;">REORDER NOW</span>`
+          : "";
         return `
           <tr>
             <td><strong>${escapeHtml(p.branch)}</strong></td>
             <td>${escapeHtml(p.paper_type)}</td>
             <td>${p.current_stock} / ${p.daily_usage} per day</td>
             <td><strong>${p.days_left} days</strong></td>
-            <td><span class="badge" style="background:${bg}; color:${fg};">${escapeHtml(p.risk)}</span></td>
+            <td>
+              <span class="badge" style="background:${bg}; color:${fg};">${escapeHtml(p.risk)}</span>
+              ${urgentBadge}
+            </td>
             <td>
               <strong>${escapeHtml(p.action)}</strong><br/>
               <small style="color:#4b5563;">${escapeHtml(p.reason)}</small>

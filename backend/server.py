@@ -12,19 +12,18 @@ INVENTORY_FILE = BASE_DIR / "data" / "inventory.json"
 ALLOWED_STATUSES = {"Created", "Packed", "In Transit", "Delayed", "Delivered"}
 
 KNOWN_PLACES = {
-    "scranton warehouse": [41.4089, -75.6624],
-    "scranton": [41.4089, -75.6624],
-    "nashua branch": [42.7654, -71.4676],
-    "nashua": [42.7654, -71.4676],
-    "utica branch": [43.1009, -75.2327],
-    "utica": [43.1009, -75.2327],
-    "stamford hub": [41.0534, -73.5387],
-    "stamford": [41.0534, -73.5387],
-    "albany office": [42.6526, -73.7562],
-    "albany office dock": [42.6526, -73.7562],
-    "albany": [42.6526, -73.7562],
-    "highway 84 east": [41.5206, -73.4209],
-    "highway 81 north": [42.1015, -75.9124],
+    "bengaluru hub": [12.9716, 77.5946],
+    "bengaluru": [12.9716, 77.5946],
+    "bangalore": [41.4089, -75.6624],
+    "mysuru branch": [42.7654, -71.4676],
+    "mysuru": [12.2958, 76.6394],
+    "mysore": [12.2958, 76.6394],
+    "chennai office": [13.0827, 80.2707],
+    "chennai": [13.0827, 80.2707],
+    "hyderabad depot": [17.3850, 78.4867],
+    "hyderabad": [17.3850, 78.4867],
+    "nh 75": [12.6500, 77.1000],
+    "nh 44": [14.6819, 77.6006],
 }
 
 
