@@ -17,6 +17,7 @@
       <a href="{% url 'shipment-list' %}" class="{% if request.resolver_match.url_name == 'shipment-list' %}active{% endif %}"><span>▤</span> Shipments</a>
       <a href="{% url 'shipment-create' %}" class="{% if request.resolver_match.url_name == 'shipment-create' %}active{% endif %}"><span>＋</span> New shipment</a>
       <a href="{% url 'branch-list' %}" class="{% if request.resolver_match.url_name == 'branch-list' %}active{% endif %}"><span>⌖</span> Branches</a>
+      <a href="{% url 'inventory' %}" class="{% if request.resolver_match.url_name == 'inventory' %}active{% endif %}"><span>▥</span> Inventory</a>
     </nav>
     <div class="sidebar-bottom">
       <a class="public-link" href="{% url 'track' %}" target="_blank" rel="noopener">↗ Open public tracking</a>
@@ -32,5 +33,25 @@
       {% block content %}{% endblock %}
     </section>
   </main>
+<style>#stock-alert{position:fixed;right:20px;bottom:20px;z-index:99;width:340px;max-width:90vw;max-height:50vh;overflow:auto;padding:18px;border-top:4px solid #c0392b;box-shadow:0 8px 24px #0003}#stock-alert[hidden]{display:none}#stock-list{white-space:pre-line;margin:10px 0}</style>
+<div id="stock-alert" class="panel" role="alert" hidden>
+  <span class="status-badge status-delayed">Stock running out</span><div id="stock-list"></div>
+  <a class="button button-primary button-small" href="{% url 'inventory' %}">Restock</a>
+  <button id="stock-notify" class="button button-dark button-small" type="button">Notify me</button>
+</div>
+<script>
+async function checkStock() {
+  try {
+    const { alerts } = await (await fetch("{% url 'stock-alerts' %}")).json();
+    document.getElementById("stock-alert").hidden = !alerts.length;
+    document.getElementById("stock-list").textContent = alerts.join("\n");
+    if (alerts.length && window.Notification && Notification.permission === "granted")
+      new Notification("Stock running out", { body: alerts.join("\n"), tag: "stock", renotify: true });
+  } catch (e) { console.error(e); }
+}
+document.getElementById("stock-notify").onclick = async () => { if (window.Notification) await Notification.requestPermission(); checkStock(); };
+checkStock();
+setInterval(checkStock, 60000);
+</script>
 </body>
 </html>

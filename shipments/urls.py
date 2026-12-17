@@ -2,8 +2,11 @@ from django.contrib.auth import views as auth_views
 from django.urls import path
 
 from . import views
+from .inventory_views import inventory, stock_alerts
 
 urlpatterns = [
+    path("dashboard/stock-alerts/", stock_alerts, name="stock-alerts"),
+    path("dashboard/inventory/", inventory, name="inventory"),
     path("", views.tracking_page, name="track"),
     path("api/shipments/<str:tracking_id>/", views.shipment_api, name="shipment-api"),
     path("login/", views.login_view, name="login"),

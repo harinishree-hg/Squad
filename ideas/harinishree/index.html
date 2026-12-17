@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PaperTrail: Dunder Mifflin shipment tracker</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+:root{--bg:#f3ead9;--card:#fcf8ee;--ink:#161616;--red:#e50914;--yel:#fbdc55;--navy:#14286e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Archivo,Arial,sans-serif}
+header{padding:12px 16px;background:var(--navy);color:#fff;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+h1{font-size:22px;margin:0 auto 0 0}h2{font-size:16px;margin:0 0 8px}
+main{display:grid;grid-template-columns:300px 1fr 320px;gap:12px;padding:12px}
+section{background:var(--card);border:2px solid var(--navy);box-shadow:4px 4px 0 var(--navy);padding:12px;margin-bottom:12px;min-width:0}
+#map{height:460px}select,input,button{font:inherit;padding:7px;border:2px solid var(--navy);background:#fff;color:var(--ink)}
+select,input{width:100%;margin-bottom:6px}button{background:var(--yel);cursor:pointer;font-weight:700;margin:2px}
+.o{border:1px solid var(--navy);padding:6px;margin:4px 0;cursor:pointer}.sel{background:var(--yel)}
+.log{max-height:220px;overflow:auto;font:12px/1.5 monospace}.bad{color:var(--red);font-weight:700}
+@media(max-width:950px){main{grid-template-columns:1fr}#map{height:320px}}
+</style></head><body>
+<header><h1>PaperTrail</h1><b id="clock"></b><button id="play">Pause</button><button id="demo">Explain an order</button><button id="reset">Reset</button></header>
+<main>
+<div>
+<section><h2>Order paper</h2>
+<select id="to" aria-label="Destination"></select>
+<input id="qty" type="number" min="1" value="50" aria-label="Reams">
+<button id="order">Place order</button></section>
+<section><h2>Shipments</h2><div id="list"></div></section>
+</div>
+<div>
+<section><div id="map"></div></section>
+<section><h2>Journey of selected shipment</h2><div id="detail">Place an order to start.</div></section>
+</div>
+<div>
+<section><h2>Cause a disruption</h2><select id="road" aria-label="Road"></select><div id="chaos"></div></section>
+<section><h2>Ask Dwight (assistant)</h2><div id="chat" class="log" aria-live="polite"></div>
+<input id="ask" placeholder="where, delay, why, help"></section>
+<section><h2>Event ledger</h2><button id="verify">Verify ledger</button><div id="ledger" class="log"></div></section>
+</div>
+</main>
+<script>
+const C={Scranton:[41.41,-75.66],"New York":[40.71,-74.0],Stamford:[41.05,-73.54],Albany:[42.65,-73.75],Utica:[43.1,-75.23],Syracuse:[43.05,-76.15],Rochester:[43.16,-77.61],Buffalo:[42.89,-78.88],Nashua:[42.77,-71.47],Philadelphia:[39.95,-75.17],Akron:[41.08,-81.52]};
+const E="Scranton-New York,Scranton-Philadelphia,Scranton-Syracuse,Scranton-Albany,Scranton-Akron,Philadelphia-New York,New York-Stamford,New York-Albany,Stamford-Nashua,Stamford-Albany,Albany-Nashua,Albany-Utica,Utica-Syracuse,Syracuse-Rochester,Rochester-Buffalo,Buffalo-Akron".split(",").map(s=>s.split("-"));
+// type: [label, hours, blocksRoad]
+const D={flood:["Flood",30,1],strike:["Driver strike",48,1],closure:["Road closure",12,1],accident:["Accident",6,0],breakdown:["Truck breakdown",10,0],snow:["Snowstorm",14,0],paperwork:["Lost paperwork",8,0],prank:["Jim's prank: stapler in jello",3,0]};
+const $=id=>document.getElementById(id),KEY="papertrail";
+const fresh=()=>({t:Date.UTC(2026,11,17,12),orders:[],blocks:{},log:[],sel:null,n:1});
+let S=fresh();try{S=JSON.parse(localStorage.getItem(KEY))||S}catch(e){}
+const km=(a,b)=>{const r=x=>x*Math.PI/180,[p,q]=C[a],[u,v]=C[b];return 7645*Math.hypot(r(u-p),r(v-q)*Math.cos(r((p+u)/2)))};
+const ek=(a,b)=>[a,b].sort().join("-");
+const fmt=t=>new Date(t).toLocaleString("en-GB",{timeZone:"UTC",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return(h>>>0).toString(16)};
+function log(msg,o){const prev=S.log.at(-1)?.h||"0",text=fmt(S.t)+" "+(o?"#"+o.id+" ":"")+msg;S.log.push({text,h:hash(prev+text)});if(o)o.hist.push(text)}
+// Dijkstra over open roads
+function route(from,to){const d={[from]:0},p={},q=new Set(Object.keys(C));
+while(q.size){let u=[...q].reduce((a,b)=>(d[b]??1e9)<(d[a]??1e9)?b:a);if(d[u]==null)break;q.delete(u);
+for(const[a,b]of E){const v=a==u?b:b==u?a:null;if(!v||S.blocks[ek(a,b)]>S.t)continue;const n=d[u]+km(a,b);if(n<(d[v]??1e9)){d[v]=n;p[v]=u}}}
+if(d[to]==null)return null;const path=[to];while(path[0]!=from)path.unshift(p[path[0]]);return path}
+const left=o=>o.path.slice(o.i).reduce((s,c,j,a)=>j?s+km(a[j-1],c):0,0)-o.done;
+const eta=o=>S.t+(left(o)/45+o.hold+Math.max(0,4-o.age))*36e5;
+// Monte Carlo: 500 possible futures, returns P50 and P90 arrival
+function forecast(o){const base=(eta(o)-S.t)/36e5,legs=o.path.length-1-o.i,r=[];
+for(let k=0;k<500;k++){let h=base;for(let j=0;j<legs;j++){h*=1+Math.random()*.04;if(Math.random()<.08)h+=3+Math.random()*9}r.push(h)}
+r.sort((a,b)=>a-b);return[r[250],r[450]].map(h=>fmt(S.t+h*36e5))}
+function agent(o){const next=o.path[o.i+1];if(!next||!(S.blocks[ek(o.path[o.i],next)]>S.t))return;
+const alt=route(o.path[o.i],o.to),wait=(S.blocks[ek(o.path[o.i],next)]-S.t)/36e5;
+const extra=alt?(alt.slice(1).reduce((s,c,j)=>s+km(alt[j],c),0)-left(o)-o.done+o.done*2)/45:1e9;
+if(extra<wait){o.hold+=o.done/45;o.path=o.path.slice(0,o.i).concat(alt);o.done=0;log(`Agent rerouted via ${alt.slice(1).join(", ")} (+${extra.toFixed(0)}h, waiting would cost ${wait.toFixed(0)}h)`,o)}
+else if(!o.waiting){log(`Agent: waiting ${wait.toFixed(0)}h is the best option`,o)}o.waiting=extra>=wait}
+function tick(){S.t+=36e5;for(const o of S.orders){if(o.got)continue;o.age++;
+if(o.age==2)log("Packed at Scranton warehouse",o);if(o.age==4)log("Dispatched",o);if(o.age<=4)continue;
+if(o.hold>0){o.hold=Math.max(0,o.hold-1);continue}
+agent(o);const a=o.path[o.i],b=o.path[o.i+1];if(S.blocks[ek(a,b)]>S.t)continue;
+o.done+=45;if(o.done>=km(a,b)){o.i++;o.done=0;if(o.i==o.path.length-1){o.got=S.t;log("Delivered to "+o.to,o)}else log("Reached "+b,o)}}render()}
+function disrupt(k){const[name,h,block]=D[k],road=$("road").value,[a,b]=road.split("-");
+if(block)S.blocks[road]=S.t+h*36e5;log(`${name} on ${road} (${h}h)`);
+for(const o of S.orders){if(o.got)continue;const hit=o.path.slice(o.i,-1).some((c,j)=>ek(c,o.path[o.i+j+1])==road);
+if(!hit)continue;if(!block)o.hold+=h;log(`Affected by ${name} between ${a} and ${b}`,o)}
+S.orders.forEach(o=>o.got||agent(o));render()}
+function order(to,qty){const path=route("Scranton",to);if(!path){say("No open road to "+to+" right now.");return}
+const o={id:S.n++,to,qty,path,i:0,done:0,hold:0,age:0,hist:[]};S.orders.push(o);S.sel=o.id;log(`Ordered ${qty} reams for ${to}`,o);o.planned=eta(o);render();return o}
+const map=L.map("map").setView([41.9,-76],6);L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"© OpenStreetMap"}).addTo(map);
+const layer=L.layerGroup().addTo(map);
+const pos=o=>{const a=C[o.path[o.i]],b=C[o.path[o.i+1]]||a,f=o.path[o.i+1]?o.done/km(o.path[o.i],o.path[o.i+1]):0;return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]};
+function render(){$("clock").textContent=fmt(S.t);layer.clearLayers();
+for(const[a,b]of E){const x=S.blocks[ek(a,b)]>S.t;L.polyline([C[a],C[b]],{color:x?"#e50914":"#999",weight:x?5:2,dashArray:x?"6":null}).addTo(layer)}
+for(const c in C)L.circleMarker(C[c],{radius:4,color:"#14286e"}).bindTooltip(c).addTo(layer);
+const s=S.orders.find(o=>o.id==S.sel);if(s)L.polyline(s.path.map(c=>C[c]),{color:"#14286e",weight:4}).addTo(layer);
+for(const o of S.orders)if(!o.got)L.circleMarker(pos(o),{radius:9,color:"#161616",fillColor:"#fbdc55",fillOpacity:1}).bindTooltip("#"+o.id+" to "+o.to).addTo(layer);
+$("list").innerHTML=S.orders.map(o=>`<div class="o ${o.id==S.sel?"sel":""}" data-id="${o.id}">#${o.id} ${o.to}, ${+o.qty} reams<br>${o.got?"Delivered "+fmt(o.got):"ETA "+fmt(eta(o))+(eta(o)>o.planned+36e5?' <span class="bad">late</span>':"")}</div>`).join("")||"No shipments yet.";
+if(s){const f=s.got?null:forecast(s);$("detail").innerHTML=`<p>${s.path.join(" → ")}</p>${f?`<p>Likely by <b>${f[0]}</b>. 90% sure by <b>${f[1]}</b>.</p>`:""}<div class="log">${s.hist.join("<br>")}</div>`}else $("detail").textContent="Place an order to start.";
+$("ledger").innerHTML=S.log.slice().reverse().map(l=>l.text+" ["+l.h+"]").join("<br>");
+try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function say(t){$("chat").innerHTML+="<div>"+t+"</div>";$("chat").scrollTop=1e6}
+function answer(q){const o=S.orders.find(o=>o.id==S.sel);if(!o)return"Place or select a shipment first. Fact: bears do not.";
+if(/where/.test(q))return o.got?"Delivered.":o.age<=4?"Still at the Scranton warehouse.":`Between ${o.path[o.i]} and ${o.path[o.i+1]}.`;
+if(/delay|late|when|eta/.test(q))return o.got?"Arrived "+fmt(o.got):`ETA ${fmt(eta(o))}, ${Math.max(0,(eta(o)-o.planned)/36e5).toFixed(0)}h behind plan.`;
+if(/why|happen/.test(q))return o.hist.filter(h=>/Affected|Agent/.test(h)).slice(-3).join("<br>")||"Nothing has gone wrong.";
+return"Ask me: where, when, or why. The agent reroutes blocked trucks automatically."}
+for(const c in C)if(c!="Scranton")$("to").add(new Option(c));
+E.forEach(([a,b])=>$("road").add(new Option(a+" to "+b,ek(a,b))));
+for(const k in D){const b=document.createElement("button");b.textContent=D[k][0];b.onclick=()=>disrupt(k);$("chaos").append(b)}
+$("order").onclick=()=>order($("to").value,Math.max(1,+$("qty").value||1));
+$("list").onclick=e=>{const d=e.target.closest("[data-id]");if(d){S.sel=+d.dataset.id;render()}};
+$("ask").onkeydown=e=>{if(e.key=="Enter"&&e.target.value){say(answer(e.target.value.toLowerCase()));e.target.value=""}};
+$("verify").onclick=()=>{let p="0";const bad=S.log.findIndex(l=>{const ok=hash(p+l.text)==l.h;p=l.h;return!ok});alert(bad<0?"Ledger intact":"Tampered at entry "+(bad+1))};
+let on=true;$("play").onclick=e=>{on=!on;e.target.textContent=on?"Pause":"Play"};
+$("reset").onclick=()=>{S=fresh();$("chat").innerHTML="";render()};
+$("demo").onclick=()=>{order("Buffalo",100);["1. Order: the branch asks for paper.","2. Packing: the warehouse prepares it.","3. Routing: the shortest open road is chosen.","4. Transit: the truck reports each city.","5. Disruption: the agent compares waiting with rerouting.","6. Delivery: the arrival time is recorded. Try a disruption now."].forEach((t,i)=>setTimeout(()=>say(t),i*2500))};
+setInterval(()=>on&&tick(),1500);render();
+</script></body></html>

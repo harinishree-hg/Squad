@@ -94,3 +94,6 @@ class ShipmentTrackingHistory(models.Model):
 
     def __str__(self):
         return f"{self.shipment.tracking_id}: {self.new_status}"
+
+
+from .stock_models import StockReading  # noqa
