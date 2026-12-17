@@ -1,0 +1,16 @@
+<div class="table-wrap">
+  <table class="data-table">
+    <thead><tr><th>Tracking ID</th><th>Route</th><th>Receiver</th><th>Expected</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+      {% for shipment in shipments %}
+      <tr>
+        <td><a class="tracking-code" href="{% url 'shipment-detail' shipment.tracking_id %}">{{ shipment.tracking_id }}</a><small>{{ shipment.package_type }}</small></td>
+        <td><span class="route">{{ shipment.source_branch.city }} <span>→</span> {{ shipment.destination_branch.city }}</span></td>
+        <td>{{ shipment.receiver_name }}</td><td>{{ shipment.expected_delivery_date|date:"M j, Y" }}</td>
+        <td><span class="status-badge status-{{ shipment.status|slugify }}">{{ shipment.status }}</span></td>
+        <td><a class="row-arrow" href="{% url 'shipment-detail' shipment.tracking_id %}" aria-label="View shipment">→</a></td>
+      </tr>
+      {% empty %}<tr><td colspan="6"><div class="empty-state"><span>▤</span><strong>No shipments yet</strong><small>Create your first shipment to see it here.</small><a class="button button-primary button-small" href="{% url 'shipment-create' %}">Create shipment</a></div></td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>

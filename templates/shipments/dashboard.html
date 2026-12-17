@@ -1,0 +1,19 @@
+{% extends "shipments/base.html" %}
+{% block title %}Overview{% endblock %}
+{% block page_heading %}Overview{% endblock %}
+{% block content %}
+<div class="welcome-row"><div><p class="eyebrow">LIVE OPERATIONS</p><h1>Shipment overview</h1><p class="muted">A clear view of every package moving through your network.</p></div><a class="button button-primary" href="{% url 'shipment-create' %}">＋ Create shipment</a></div>
+<div class="stats-grid">
+  <article class="stat-card stat-total"><div class="stat-icon">▤</div><span>Total shipments</span><strong>{{ stats.total }}</strong><small>All-time shipments</small></article>
+  <article class="stat-card stat-pending"><div class="stat-icon">◷</div><span>Pending</span><strong>{{ stats.pending }}</strong><small>Awaiting pickup</small></article>
+  <article class="stat-card stat-picked"><div class="stat-icon">↗</div><span>Picked up</span><strong>{{ stats.picked_up }}</strong><small>Collected from sender</small></article>
+  <article class="stat-card stat-transit"><div class="stat-icon">⇢</div><span>In transit</span><strong>{{ stats.in_transit }}</strong><small>Moving between branches</small></article>
+  <article class="stat-card stat-out"><div class="stat-icon">⌖</div><span>Out for delivery</span><strong>{{ stats.out_for_delivery }}</strong><small>Final-mile delivery</small></article>
+  <article class="stat-card stat-delivered"><div class="stat-icon">✓</div><span>Delivered</span><strong>{{ stats.delivered }}</strong><small>Successfully received</small></article>
+  <article class="stat-card stat-delayed"><div class="stat-icon">!</div><span>Delayed</span><strong>{{ stats.delayed }}</strong><small>Needs attention</small></article>
+</div>
+<section class="panel">
+  <div class="panel-heading"><div><h2>Recent shipments</h2><p class="muted">Latest activity across your branches</p></div><div class="dashboard-tools"><form class="dashboard-search" method="get" action="{% url 'shipment-list' %}"><input type="search" name="q" placeholder="Find tracking ID" aria-label="Search shipments by tracking ID"><button class="button button-dark button-small" type="submit">Search</button></form><a class="text-link" href="{% url 'shipment-list' %}">View all <span>→</span></a></div></div>
+  {% include "shipments/partials/shipment_table.html" with compact=True %}
+</section>
+{% endblock %}

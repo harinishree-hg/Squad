@@ -1,0 +1,29 @@
+{% extends "shipments/base.html" %}
+{% block title %}{{ shipment.tracking_id }}{% endblock %}
+{% block page_heading %}Shipment details{% endblock %}
+{% block content %}
+<div class="detail-title-row"><div><a class="back-link" href="{% url 'shipment-list' %}">← All shipments</a><p class="eyebrow">SHIPMENT DETAILS</p><h1>{{ shipment.tracking_id }}</h1><p class="muted">Created {{ shipment.created_at|date:"M j, Y · g:i A" }}</p></div><div class="title-actions"><span class="status-badge status-{{ shipment.status|slugify }}">{{ shipment.status }}</span><a class="button button-light" href="{% url 'shipment-edit' shipment.tracking_id %}">Edit details</a></div></div>
+{% if messages %}{% endif %}
+<div class="detail-grid">
+  <section class="panel detail-main">
+    <div class="panel-heading"><div><h2>Shipment route</h2><p class="muted">Expected delivery {{ shipment.expected_delivery_date|date:"M j, Y" }}</p></div></div>
+    <div class="route-card"><div class="route-point"><span class="route-dot"></span><small>ORIGIN</small><strong>{{ shipment.source_branch.name }}</strong><span>{{ shipment.source_branch.city }}</span></div><div class="route-dash"><span></span><i>›</i><small>{{ shipment.package_weight }} kg</small></div><div class="route-point"><span class="route-dot route-dot-dest"></span><small>DESTINATION</small><strong>{{ shipment.destination_branch.name }}</strong><span>{{ shipment.destination_branch.city }}</span></div></div>
+    <div class="detail-facts"><div><small>Sender</small><strong>{{ shipment.sender_name }}</strong></div><div><small>Receiver</small><strong>{{ shipment.receiver_name }}</strong></div><div><small>Package</small><strong>{{ shipment.package_type }}</strong></div><div><small>Description</small><strong>{{ shipment.description }}</strong></div><div><small>Current location</small><strong>{{ shipment.current_location|default:"Not updated" }}</strong></div><div><small>Shipment date</small><strong>{{ shipment.shipment_date|date:"M j, Y" }}</strong></div></div>
+  </section>
+  <section class="panel update-panel">
+    <div class="panel-heading"><div><h2>Update progress</h2><p class="muted">This update is shared with the receiver live.</p></div></div>
+    <form method="post" action="{% url 'shipment-status' shipment.tracking_id %}" class="stack-form">{% csrf_token %}
+      <div class="field"><label for="id_status">New status</label><select name="status" id="id_status" required>{% for value,label in shipment_statuses %}<option value="{{ value }}" {% if shipment.status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="id_current_location">Current location</label><input id="id_current_location" name="current_location" value="{{ shipment.current_location }}" required maxlength="120" placeholder="e.g. Scranton distribution hub"></div>
+      <div class="field"><label for="id_remarks">Update note</label><textarea id="id_remarks" name="remarks" rows="3" placeholder="Optional note for tracking timeline"></textarea></div>
+      <button class="button button-primary button-wide" type="submit">Save status update <span>→</span></button>
+    </form>
+  </section>
+</div>
+<section class="panel history-panel"><div class="panel-heading"><div><h2>Tracking history</h2><p class="muted">A permanent record of shipment progress.</p></div><span class="history-count">{{ shipment.history.count }} updates</span></div>
+  <ol class="timeline">{% for item in shipment.history.all %}
+    <li class="timeline-item"><span class="timeline-marker {% if forloop.last %}timeline-current{% endif %}"></span><div class="timeline-content"><div class="timeline-head"><strong>{% if item.previous_status %}{{ item.previous_status }} <span>→</span> {% endif %}{{ item.new_status }}</strong><time>{{ item.updated_at|date:"M j, Y · g:i A" }}</time></div><p class="timeline-location">⌖ {{ item.location|default:"Location not provided" }}</p>{% if item.remarks %}<p class="timeline-remark">{{ item.remarks }}</p>{% endif %}</div></li>
+  {% empty %}<li class="muted">No tracking events have been recorded.</li>{% endfor %}</ol>
+</section>
+{% endblock %}
+{% block extra_head %}<meta name="shipment-statuses" content="Pending|Picked Up|In Transit|Out for Delivery|Delivered|Delayed">{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "shipments/base.html" %}
+{% block title %}Branches{% endblock %}
+{% block page_heading %}Branches{% endblock %}
+{% block content %}
+<div class="welcome-row"><div><p class="eyebrow">NETWORK SETTINGS</p><h1>Branch directory</h1><p class="muted">Add branch locations to use on shipment routes.</p></div></div>
+<div class="branch-layout"><section class="panel"><div class="panel-heading"><div><h2>Network branches</h2><p class="muted">{{ branches|length }} locations in the directory</p></div></div>
+  <div class="branch-list">{% for branch in branches %}<div class="branch-item"><span class="branch-pin">⌖</span><div><strong>{{ branch.name }}</strong><small>{{ branch.city }}</small></div><span class="branch-code">{{ branch.code }}</span></div>{% empty %}<p class="muted">No branches have been added yet.</p>{% endfor %}</div>
+</section><section class="panel"><div class="panel-heading"><div><h2>Add a branch</h2><p class="muted">Branch codes must be unique.</p></div></div>
+  <form method="post" class="stack-form">{% csrf_token %}{% for field in form %}<div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.errors %}<div class="field-error">{{ field.errors|join:", " }}</div>{% endif %}</div>{% endfor %}<button class="button button-primary button-wide" type="submit">Add branch <span>→</span></button></form>
+</section></div>
+{% endblock %}

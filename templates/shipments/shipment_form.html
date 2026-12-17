@@ -1,0 +1,26 @@
+{% extends "shipments/base.html" %}
+{% block title %}{% if is_create %}New shipment{% else %}Edit shipment{% endif %}{% endblock %}
+{% block page_heading %}{% if is_create %}New shipment{% else %}Edit shipment{% endif %}{% endblock %}
+{% block content %}
+<div class="welcome-row"><div><p class="eyebrow">SHIPMENT REGISTER</p><h1>{% if is_create %}Create a shipment{% else %}Edit shipment{% endif %}</h1><p class="muted">{% if is_create %}Add package and route details to generate a unique tracking ID.{% else %}Update the shipment details below.{% endif %}</p></div></div>
+<form method="post" class="panel form-panel">{% csrf_token %}
+  {% if form.non_field_errors %}<div class="message message-error">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="form-section"><h2>People & route</h2><p class="muted">Who is sending this shipment, and where is it going?</p><div class="form-grid">
+    {% for field in form %}{% if field.name == "sender_name" or field.name == "receiver_name" or field.name == "source_branch" or field.name == "destination_branch" %}
+    <div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{% if field.errors %}<div class="field-error">{{ field.errors|join:", " }}</div>{% endif %}</div>
+    {% endif %}{% endfor %}
+  </div></div>
+  <div class="form-section"><h2>Package details</h2><p class="muted">Describe the contents for your operations team.</p><div class="form-grid">
+    {% for field in form %}{% if field.name == "description" or field.name == "package_type" or field.name == "package_weight" %}
+    <div class="field {% if field.name == 'description' %}field-full{% endif %}"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.errors %}<div class="field-error">{{ field.errors|join:", " }}</div>{% endif %}</div>
+    {% endif %}{% endfor %}
+  </div></div>
+  <div class="form-section"><h2>Schedule & first update</h2><p class="muted">Set the expected delivery date and the initial status.</p><div class="form-grid">
+    {% for field in form %}{% if field.name == "shipment_date" or field.name == "expected_delivery_date" or field.name == "status" or field.name == "current_location" or field.name == "remarks" %}
+    <div class="field {% if field.name == 'remarks' %}field-full{% endif %}"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.errors %}<div class="field-error">{{ field.errors|join:", " }}</div>{% endif %}</div>
+    {% endif %}{% endfor %}
+  </div></div>
+  {% if is_create and branch_count < 2 %}<div class="empty-note">Add at least two branches before creating a shipment. <a href="{% url 'branch-list' %}">Manage branches →</a></div>{% endif %}
+  <div class="form-actions"><a class="button button-light" href="{% if shipment %}{% url 'shipment-detail' shipment.tracking_id %}{% else %}{% url 'shipment-list' %}{% endif %}">Cancel</a><button class="button button-primary" type="submit">{% if is_create %}Create shipment{% else %}Save changes{% endif %} <span>→</span></button></div>
+</form>
+{% endblock %}

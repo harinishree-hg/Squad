@@ -148,6 +148,15 @@ vite.config.ts.timestamp-*
 # Astro generated types
 .astro/
 
+# Python and Django
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+db.sqlite3
+db.sqlite3-journal
+staticfiles/
+
 # Turbo Repo (https://turborepo.dev/)
 .turbo
 

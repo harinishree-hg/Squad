@@ -1,0 +1,15 @@
+{% extends "shipments/base.html" %}
+{% block title %}Shipments{% endblock %}
+{% block page_heading %}Shipments{% endblock %}
+{% block content %}
+<div class="welcome-row"><div><p class="eyebrow">SHIPMENT REGISTER</p><h1>All shipments</h1><p class="muted">Search and filter the complete shipment register.</p></div><a class="button button-primary" href="{% url 'shipment-create' %}">＋ Create shipment</a></div>
+<section class="panel">
+  <form method="get" class="filter-bar">
+    <label class="search-box"><span>⌕</span><input type="search" name="q" value="{{ query }}" placeholder="Search tracking ID or contact"></label>
+    <select name="status" aria-label="Filter by status"><option value="">All statuses</option>{% for value,label in statuses %}<option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+    <button class="button button-dark button-small" type="submit">Apply filters</button>
+    {% if query or selected_status %}<a class="text-link" href="{% url 'shipment-list' %}">Clear</a>{% endif %}
+  </form>
+  {% include "shipments/partials/shipment_table.html" %}
+</section>
+{% endblock %}

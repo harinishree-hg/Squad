@@ -1,0 +1,17 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Admin sign in · PAPERTRAIL</title><link rel="stylesheet" href="{% static 'shipments/css/app.css' %}"></head>
+<body class="login-page">
+  <main class="login-card">
+    <a class="brand login-brand" href="{% url 'track' %}"><span class="brand-mark">P</span><span>PAPERTRAIL<small>BRANCH LOGISTICS</small></span></a>
+    <p class="eyebrow">ADMIN PORTAL</p><h1>Welcome back</h1><p class="muted">Sign in to manage shipments across your branches.</p>
+    {% if messages %}<div class="messages">{% for message in messages %}<div class="message message-{{ message.tags }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+    <form method="post" class="stack-form">{% csrf_token %}
+      {% for field in form %}<div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.errors %}<div class="field-error">{{ field.errors|join:", " }}</div>{% endif %}</div>{% endfor %}
+      <button class="button button-primary button-wide" type="submit">Sign in <span>→</span></button>
+    </form>
+    <a class="back-link" href="{% url 'track' %}">← Back to shipment tracking</a>
+  </main>
+</body>
+</html>

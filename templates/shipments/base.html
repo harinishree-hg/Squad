@@ -1,0 +1,36 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}PAPERTRAIL{% endblock %} · PAPERTRAIL</title>
+  <link rel="stylesheet" href="{% static 'shipments/css/app.css' %}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="admin-body">
+  <aside class="sidebar">
+    <a class="brand" href="{% url 'dashboard' %}"><span class="brand-mark">P</span><span>PAPERTRAIL<small>BRANCH LOGISTICS</small></span></a>
+    <div class="nav-caption">WORKSPACE</div>
+    <nav class="side-nav">
+      <a href="{% url 'dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}"><span>▦</span> Overview</a>
+      <a href="{% url 'shipment-list' %}" class="{% if request.resolver_match.url_name == 'shipment-list' %}active{% endif %}"><span>▤</span> Shipments</a>
+      <a href="{% url 'shipment-create' %}" class="{% if request.resolver_match.url_name == 'shipment-create' %}active{% endif %}"><span>＋</span> New shipment</a>
+      <a href="{% url 'branch-list' %}" class="{% if request.resolver_match.url_name == 'branch-list' %}active{% endif %}"><span>⌖</span> Branches</a>
+    </nav>
+    <div class="sidebar-bottom">
+      <a class="public-link" href="{% url 'track' %}" target="_blank" rel="noopener">↗ Open public tracking</a>
+      <div class="user-chip"><span class="avatar">{{ request.user.username|slice:":1"|upper }}</span><span>{{ request.user.username }}<small>Administrator</small></span>
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="icon-button" aria-label="Log out" title="Log out">↪</button></form>
+      </div>
+    </div>
+  </aside>
+  <main class="admin-main">
+    <header class="topbar"><div><span class="eyebrow">PAPER OPERATIONS</span><strong>{% block page_heading %}Overview{% endblock %}</strong></div><a class="button button-primary button-small" href="{% url 'shipment-create' %}">＋ New shipment</a></header>
+    <section class="content">
+      {% if messages %}<div class="messages">{% for message in messages %}<div class="message message-{{ message.tags }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+      {% block content %}{% endblock %}
+    </section>
+  </main>
+</body>
+</html>
