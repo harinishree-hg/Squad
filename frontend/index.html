@@ -116,6 +116,22 @@
     <div class="subtitle">Order Placement, Exact Route Tracking, Live Map &amp; Instant Delay Alerts</div>
 
     <div id="alertsSection"></div>
+    <div class="card">
+      <h2 style="margin-top:0; font-size:18px;">Inventory Shortage Predictor &amp; Restock Recommendations</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Branch</th>
+            <th>Paper Type</th>
+            <th>Stock / Daily Use</th>
+            <th>Days Left</th>
+            <th>Risk</th>
+            <th>Recommended Action</th>
+          </tr>
+        </thead>
+        <tbody id="inventoryBody"></tbody>
+      </table>
+    </div>
 
     <div class="card">
       <h2 style="margin-top:0; font-size:18px;">Place New Shipment Order</h2>
@@ -322,6 +338,28 @@
           ${itemsHtml}
         </div>`;
     }
+    async function refreshInventory() {
+      const res = await fetch("/api/inventory/predictions");
+      const items = await res.json();
+      const tbody = document.getElementById("inventoryBody");
+
+      tbody.innerHTML = items.map((p) => {
+        const bg = p.risk === "Critical" ? "#fee2e2" : p.risk === "Warning" ? "#fef3c7" : "#dcfce7";
+        const fg = p.risk === "Critical" ? "#991b1b" : p.risk === "Warning" ? "#92400e" : "#166534";
+        return `
+          <tr>
+            <td><strong>${escapeHtml(p.branch)}</strong></td>
+            <td>${escapeHtml(p.paper_type)}</td>
+            <td>${p.current_stock} / ${p.daily_usage} per day</td>
+            <td><strong>${p.days_left} days</strong></td>
+            <td><span class="badge" style="background:${bg}; color:${fg};">${escapeHtml(p.risk)}</span></td>
+            <td>
+              <strong>${escapeHtml(p.action)}</strong><br/>
+              <small style="color:#4b5563;">${escapeHtml(p.reason)}</small>
+            </td>
+          </tr>`;
+      }).join("");
+    }
 
     function renderSelectOptions(shipments) {
       const select = document.getElementById("shipmentSelect");
@@ -403,6 +441,7 @@
       renderSelectOptions(shipmentsCache);
       renderTable(shipmentsCache);
       renderMap(shipmentsCache);
+      await refreshInventory();
       if (selectedShipmentId) {
         showHistory(selectedShipmentId);
       }

@@ -7,6 +7,7 @@ from urllib.parse import urlparse
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_FILE = BASE_DIR / "data" / "shipments.json"
 FRONTEND_FILE = BASE_DIR / "frontend" / "index.html"
+INVENTORY_FILE = BASE_DIR / "data" / "inventory.json"
 
 ALLOWED_STATUSES = {"Created", "Packed", "In Transit", "Delayed", "Delivered"}
 
@@ -47,6 +48,74 @@ def save_shipments(shipments):
         json.dump(shipments, f, indent=2)
 
 
+def load_inventory():
+    if not INVENTORY_FILE.exists():
+        return []
+    with INVENTORY_FILE.open("r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def build_inventory_predictions(inventory_items, shipments):
+    predictions = []
+    for item in inventory_items:
+        branch = item["branch"]
+        daily_usage = max(1, int(item.get("daily_usage", 1)))
+        current_stock = int(item.get("current_stock", 0))
+        threshold_days = int(item.get("reorder_threshold_days", 5))
+
+        days_left = round(current_stock / daily_usage, 1)
+
+        # Check shipments heading to this branch
+        delayed_shipments = [
+            s["id"] for s in shipments
+            if s.get("destination", "").lower() == branch.lower()
+            and s.get("status") == "Delayed"
+        ]
+        in_transit_shipments = [
+            s["id"] for s in shipments
+            if s.get("destination", "").lower() == branch.lower()
+            and s.get("status") in ("Created", "Packed", "In Transit")
+        ]
+
+        # Risk level & recommendation
+        target_14_day_stock = daily_usage * 14
+        recommended_qty = max(0, target_14_day_stock - current_stock)
+
+        if days_left <= 3 or (delayed_shipments and days_left <= 7):
+            risk = "Critical"
+            reason = (
+                f"Only {days_left} days left"
+                + (f" and shipment {', '.join(delayed_shipments)} is Delayed!" if delayed_shipments else ".")
+            )
+            action = f"Reorder {recommended_qty} reams immediately"
+        elif days_left <= threshold_days:
+            risk = "Warning"
+            reason = f"Stock drops below {threshold_days}-day buffer ({days_left} days left)."
+            action = f"Schedule restock of {recommended_qty} reams"
+        else:
+            risk = "Healthy"
+            reason = f"{days_left} days of supply available."
+            action = "No reorder needed right now"
+
+        predictions.append({
+            "branch": branch,
+            "paper_type": item.get("paper_type", "Paper"),
+            "current_stock": current_stock,
+            "daily_usage": daily_usage,
+            "days_left": days_left,
+            "delayed_shipments": delayed_shipments,
+            "in_transit_shipments": in_transit_shipments,
+            "risk": risk,
+            "reason": reason,
+            "recommended_reorder": recommended_qty if risk != "Healthy" else 0,
+            "action": action,
+        })
+
+    order = {"Critical": 0, "Warning": 1, "Healthy": 2}
+    predictions.sort(key=lambda p: order.get(p["risk"], 3))
+    return predictions
+
+
 class PaperTrailHandler(BaseHTTPRequestHandler):
     def _send_json(self, payload, status_code=200):
         body = json.dumps(payload).encode("utf-8")
@@ -78,6 +147,9 @@ class PaperTrailHandler(BaseHTTPRequestHandler):
             self._send_html(FRONTEND_FILE.read_text(encoding="utf-8"))
         elif parsed.path == "/api/shipments":
             self._send_json(load_shipments())
+        elif parsed.path == "/api/inventory/predictions":
+            preds = build_inventory_predictions(load_inventory(), load_shipments())
+            self._send_json(preds)
         else:
             self._send_json({"error": "Not found"}, 404)
 

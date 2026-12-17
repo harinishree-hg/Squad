@@ -1,0 +1,30 @@
+[
+  {
+    "branch": "Bengaluru Hub",
+    "paper_type": "Premium Bond Legal",
+    "current_stock": 180,
+    "daily_usage": 60,
+    "reorder_threshold_days": 5
+  },
+  {
+    "branch": "Mysuru Branch",
+    "paper_type": "A4 Copier Paper",
+    "current_stock": 420,
+    "daily_usage": 70,
+    "reorder_threshold_days": 5
+  },
+  {
+    "branch": "Chennai Office",
+    "paper_type": "Recycled A3 Sheets",
+    "current_stock": 950,
+    "daily_usage": 50,
+    "reorder_threshold_days": 5
+  },
+  {
+    "branch": "Hyderabad Depot",
+    "paper_type": "A4 Copier Paper",
+    "current_stock": 2100,
+    "daily_usage": 150,
+    "reorder_threshold_days": 5
+  }
+]
