@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PaperTrail — Dunder Mifflin Shipment Tracker</title>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+  />
+  <style>
+    * { box-sizing: border-box; font-family: Arial, sans-serif; }
+    body { margin: 0; padding: 24px; background: #f4f6f9; color: #1f2937; }
+    .container { max-width: 1120px; margin: 0 auto; }
+    h1 { margin: 0 0 4px; }
+    .subtitle { color: #4b5563; margin-bottom: 20px; }
+
+    .alert-box {
+      background: #fef2f2;
+      border: 2px solid #dc2626;
+      border-radius: 8px;
+      padding: 14px 18px;
+      margin-bottom: 20px;
+    }
+    .alert-box h2 { margin: 0 0 8px; color: #991b1b; font-size: 18px; }
+    .alert-item { margin: 6px 0; color: #7f1d1d; }
+    .ok-banner {
+      background: #ecfdf5;
+      border: 1px solid #10b981;
+      color: #065f46;
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: #ffffff;
+      border-radius: 8px;
+      padding: 18px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+    label { display: block; font-size: 13px; font-weight: bold; margin-bottom: 4px; }
+    select, input, button {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      font-size: 14px;
+    }
+    button {
+      background: #1d4ed8;
+      color: #ffffff;
+      border: none;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:hover { background: #1e40af; }
+    button.secondary {
+      background: #0f766e;
+      padding: 6px 10px;
+      font-size: 12px;
+      width: auto;
+    }
+    button.secondary:hover { background: #115e59; }
+
+    #map {
+      height: 360px;
+      width: 100%;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      margin-top: 10px;
+    }
+    .route-summary {
+      margin-top: 10px;
+      font-size: 14px;
+      color: #374151;
+      background: #f8fafc;
+      padding: 10px 12px;
+      border-radius: 6px;
+      border: 1px solid #e5e7eb;
+    }
+
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #e5e7eb; font-size: 14px; }
+    th { background: #f8fafc; }
+    tr.delayed-row { background: #fff5f5; }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: bold;
+    }
+    .badge-Delayed { background: #fee2e2; color: #991b1b; }
+    .badge-In\ Transit { background: #dbeafe; color: #1e40af; }
+    .badge-Delivered { background: #dcfce7; color: #166534; }
+    .badge-Created, .badge-Packed { background: #f3f4f6; color: #374151; }
+
+    .history-list { margin: 8px 0 0; padding-left: 20px; }
+    .history-list li { margin-bottom: 6px; font-size: 14px; }
+    .msg { margin-top: 10px; font-size: 14px; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>PaperTrail — Dunder Mifflin Supply Chain Tracker</h1>
+    <div class="subtitle">Order Placement, Exact Route Tracking, Live Map &amp; Instant Delay Alerts</div>
+
+    <div id="alertsSection"></div>
+
+    <div class="card">
+      <h2 style="margin-top:0; font-size:18px;">Place New Shipment Order</h2>
+      <form id="createOrderForm" class="form-grid">
+        <div>
+          <label for="originInput">Origin Branch</label>
+          <input id="originInput" type="text" placeholder="e.g., Scranton Warehouse" required />
+        </div>
+        <div>
+          <label for="destinationInput">Destination Branch</label>
+          <input id="destinationInput" type="text" placeholder="e.g., Nashua Branch" required />
+        </div>
+        <div>
+          <label for="paperTypeInput">Paper Load</label>
+          <input id="paperTypeInput" type="text" placeholder="e.g., A4 Paper (400 Reams)" required />
+        </div>
+        <div>
+          <label for="orderNoteInput">Order Note</label>
+          <input id="orderNoteInput" type="text" placeholder="e.g., Urgent client restock" />
+        </div>
+        <div>
+          <button type="submit">Place Order</button>
+        </div>
+      </form>
+      <div id="createMessage" class="msg"></div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin-top:0; font-size:18px;">Live Shipment Map &amp; Exact Destination Tracker</h2>
+      <div id="routeSummary" class="route-summary">
+        Select a shipment below to inspect its exact route from origin to destination.
+      </div>
+      <div id="map"></div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin-top:0; font-size:18px;">Update Shipment Status &amp; Location</h2>
+      <form id="updateForm" class="form-grid">
+        <div>
+          <label for="shipmentSelect">Shipment</label>
+          <select id="shipmentSelect" required></select>
+        </div>
+        <div>
+          <label for="statusSelect">New Status</label>
+          <select id="statusSelect" required>
+            <option value="Created">Created</option>
+            <option value="Packed">Packed</option>
+            <option value="In Transit">In Transit</option>
+            <option value="Delayed">Delayed</option>
+            <option value="Delivered">Delivered</option>
+          </select>
+        </div>
+        <div>
+          <label for="locationInput">Current Location</label>
+          <input id="locationInput" type="text" placeholder="e.g., Nashua Branch or Highway 84 East" required />
+        </div>
+        <div>
+          <label for="reasonInput">Delay Reason / Note</label>
+          <input id="reasonInput" type="text" placeholder="e.g., Weather or traffic" />
+        </div>
+        <div>
+          <button type="submit">Push Update</button>
+        </div>
+      </form>
+      <div id="formMessage" class="msg"></div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin-top:0; font-size:18px;">All Paper Shipments</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Exact Route (Origin → Destination)</th>
+            <th>Paper Load</th>
+            <th>Status</th>
+            <th>Current Location</th>
+            <th>Last Updated</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="shipmentsBody"></tbody>
+      </table>
+    </div>
+
+    <div class="card" id="historyCard">
+      <h2 id="historyTitle" style="margin-top:0; font-size:18px;">Shipment History</h2>
+      <div id="historyContent">Click "Log" on any shipment row to inspect its full timeline.</div>
+    </div>
+  </div>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    crossorigin=""
+  ></script>
+  <script>
+    let shipmentsCache = [];
+    let selectedShipmentId = null;
+
+    const map = L.map("map").setView([42.0, -73.8], 6);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 18,
+      attribution: "&copy; OpenStreetMap contributors"
+    }).addTo(map);
+    const mapLayerGroup = L.layerGroup().addTo(map);
+
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text ?? "";
+      return div.innerHTML;
+    }
+
+    function renderMap(shipments) {
+      mapLayerGroup.clearLayers();
+      const bounds = [];
+
+      shipments.forEach((s) => {
+        const isSelected = s.id === selectedShipmentId;
+        const curr = Array.isArray(s.current_coords) && s.current_coords.length === 2 ? s.current_coords : null;
+        const dest = Array.isArray(s.destination_coords) && s.destination_coords.length === 2 ? s.destination_coords : null;
+
+        if (curr) {
+          bounds.push(curr);
+          const pinColor = s.status === "Delayed" ? "#dc2626" : s.status === "Delivered" ? "#16a34a" : "#1d4ed8";
+          const marker = L.circleMarker(curr, {
+            radius: isSelected ? 10 : 7,
+            color: "#ffffff",
+            weight: 2,
+            fillColor: pinColor,
+            fillOpacity: 0.95
+          }).addTo(mapLayerGroup);
+
+          marker.bindPopup(
+            `<strong>${escapeHtml(s.id)}</strong> (${escapeHtml(s.status)})<br/>` +
+            `Current: ${escapeHtml(s.location)}<br/>` +
+            `Heading to: <strong>${escapeHtml(s.destination)}</strong>`
+          );
+
+          if (isSelected) {
+            marker.openPopup();
+          }
+        }
+
+        if (dest) {
+          bounds.push(dest);
+          L.circleMarker(dest, {
+            radius: 5,
+            color: "#0f766e",
+            weight: 2,
+            fillColor: "#99f6e4",
+            fillOpacity: 0.9
+          })
+            .addTo(mapLayerGroup)
+            .bindPopup(`Destination: <strong>${escapeHtml(s.destination)}</strong> (${escapeHtml(s.id)})`);
+        }
+
+        if (curr && dest) {
+          L.polyline([curr, dest], {
+            color: isSelected ? "#dc2626" : "#64748b",
+            weight: isSelected ? 4 : 2,
+            dashArray: s.status === "Delivered" ? null : "6, 6",
+            opacity: isSelected ? 0.95 : 0.65
+          }).addTo(mapLayerGroup);
+        }
+      });
+
+      const active = shipments.find((s) => s.id === selectedShipmentId);
+      const summaryEl = document.getElementById("routeSummary");
+      if (active) {
+        summaryEl.innerHTML =
+          `<strong>Tracking ${escapeHtml(active.id)}:</strong> ` +
+          `From <strong>${escapeHtml(active.origin)}</strong> → Currently at <strong>${escapeHtml(active.location)}</strong> → ` +
+          `Exact Destination: <strong>${escapeHtml(active.destination)}</strong> (${escapeHtml(active.status)})`;
+        if (Array.isArray(active.current_coords)) {
+          map.setView(active.current_coords, 7);
+        }
+      } else if (bounds.length > 0) {
+        map.fitBounds(bounds, { padding: [24, 24] });
+      }
+    }
+
+    function renderAlerts(shipments) {
+      const alertsSection = document.getElementById("alertsSection");
+      const delayed = shipments.filter((s) => s.status === "Delayed");
+
+      if (delayed.length === 0) {
+        alertsSection.innerHTML = `<div class="ok-banner">All clear: No active paper shipment delays right now.</div>`;
+        return;
+      }
+
+      const itemsHtml = delayed
+        .map(
+          (s) => `
+          <div class="alert-item">
+            <strong>${escapeHtml(s.id)}</strong> (${escapeHtml(s.origin)} → <strong>${escapeHtml(s.destination)}</strong>) at <strong>${escapeHtml(s.location)}</strong>:
+            ${escapeHtml(s.delay_reason || "Delayed")}
+          </div>`
+        )
+        .join("");
+
+      alertsSection.innerHTML = `
+        <div class="alert-box">
+          <h2>Active Supply Chain Delay Alerts (${delayed.length})</h2>
+          ${itemsHtml}
+        </div>`;
+    }
+
+    function renderSelectOptions(shipments) {
+      const select = document.getElementById("shipmentSelect");
+      const previousValue = select.value;
+      select.innerHTML = shipments
+        .map((s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.id)} → ${escapeHtml(s.destination)}</option>`)
+        .join("");
+      if (previousValue && shipments.some((s) => s.id === previousValue)) {
+        select.value = previousValue;
+      } else if (shipments.length > 0) {
+        select.value = shipments[0].id;
+      }
+    }
+
+    function renderTable(shipments) {
+      const tbody = document.getElementById("shipmentsBody");
+      const ordered = [...shipments].sort((a, b) => (a.status === "Delayed" ? -1 : 1) - (b.status === "Delayed" ? -1 : 1));
+
+      tbody.innerHTML = ordered
+        .map((s) => {
+          const rowClass = s.status === "Delayed" ? "delayed-row" : "";
+          const badgeClass = `badge-${s.status.replace(/\s+/g, "\\ ")}`;
+          return `
+            <tr class="${rowClass}">
+              <td><strong>${escapeHtml(s.id)}</strong></td>
+              <td>${escapeHtml(s.origin)} → <strong>${escapeHtml(s.destination)}</strong></td>
+              <td>${escapeHtml(s.paper_type)}</td>
+              <td><span class="badge ${badgeClass}">${escapeHtml(s.status)}</span></td>
+              <td>${escapeHtml(s.location)}</td>
+              <td>${escapeHtml(s.updated_at)}</td>
+              <td>
+                <button type="button" class="secondary" onclick="focusShipment('${escapeHtml(s.id)}')">Map</button>
+                <button type="button" class="secondary" onclick="showHistory('${escapeHtml(s.id)}')" style="background:#1d4ed8;">Log</button>
+              </td>
+            </tr>`;
+        })
+        .join("");
+    }
+
+    function focusShipment(shipmentId) {
+      selectedShipmentId = shipmentId;
+      document.getElementById("shipmentSelect").value = shipmentId;
+      renderMap(shipmentsCache);
+      document.getElementById("map").scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    function showHistory(shipmentId) {
+      selectedShipmentId = shipmentId;
+      const shipment = shipmentsCache.find((s) => s.id === shipmentId);
+      const titleEl = document.getElementById("historyTitle");
+      const contentEl = document.getElementById("historyContent");
+
+      if (!shipment) return;
+      titleEl.textContent = `Shipment History — ${shipment.id} (${shipment.origin} → ${shipment.destination})`;
+      renderMap(shipmentsCache);
+
+      const entries = [...(shipment.history || [])].reverse();
+      if (entries.length === 0) {
+        contentEl.innerHTML = "<p>No updates recorded yet.</p>";
+        return;
+      }
+
+      contentEl.innerHTML = `<ul class="history-list">${entries
+        .map(
+          (h) => `
+          <li>
+            <strong>[${escapeHtml(h.timestamp)}]</strong>
+            <span class="badge badge-${h.status.replace(/\s+/g, "\\ ")}">${escapeHtml(h.status)}</span>
+            at <strong>${escapeHtml(h.location)}</strong> — ${escapeHtml(h.note)}
+          </li>`
+        )
+        .join("")}</ul>`;
+    }
+
+    async function refreshBoard() {
+      const res = await fetch("/api/shipments");
+      shipmentsCache = await res.json();
+      renderAlerts(shipmentsCache);
+      renderSelectOptions(shipmentsCache);
+      renderTable(shipmentsCache);
+      renderMap(shipmentsCache);
+      if (selectedShipmentId) {
+        showHistory(selectedShipmentId);
+      }
+    }
+
+    document.getElementById("createOrderForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const msgEl = document.getElementById("createMessage");
+      const payload = {
+        origin: document.getElementById("originInput").value.trim(),
+        destination: document.getElementById("destinationInput").value.trim(),
+        paper_type: document.getElementById("paperTypeInput").value.trim(),
+        note: document.getElementById("orderNoteInput").value.trim()
+      };
+
+      const res = await fetch("/api/shipments/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const result = await res.json();
+
+      if (!res.ok) {
+        msgEl.style.color = "#991b1b";
+        msgEl.textContent = result.error || "Could not place order.";
+        return;
+      }
+
+      msgEl.style.color = "#065f46";
+      msgEl.textContent = `Placed order ${result.shipment.id} (${result.shipment.origin} → ${result.shipment.destination}).`;
+      selectedShipmentId = result.shipment.id;
+      document.getElementById("createOrderForm").reset();
+      await refreshBoard();
+    });
+
+    document.getElementById("updateForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const msgEl = document.getElementById("formMessage");
+      const payload = {
+        id: document.getElementById("shipmentSelect").value,
+        status: document.getElementById("statusSelect").value,
+        location: document.getElementById("locationInput").value.trim(),
+        delay_reason: document.getElementById("reasonInput").value.trim(),
+        note: document.getElementById("reasonInput").value.trim()
+      };
+
+      const res = await fetch("/api/shipments/update", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const result = await res.json();
+
+      if (!res.ok) {
+        msgEl.style.color = "#991b1b";
+        msgEl.textContent = result.error || "Update failed.";
+        return;
+      }
+
+      msgEl.style.color = "#065f46";
+      msgEl.textContent = `Updated ${payload.id} to "${payload.status}".`;
+      document.getElementById("reasonInput").value = "";
+      await refreshBoard();
+    });
+
+    refreshBoard();
+    setInterval(refreshBoard, 3000);
+  </script>
+</body>
+</html>
