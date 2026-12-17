@@ -1,0 +1,13 @@
+{% extends "shipments/base.html" %}
+{% block title %}Drivers{% endblock %}
+{% block page_heading %}Drivers{% endblock %}
+{% block content %}
+<div class="welcome-row"><div><p class="eyebrow">FLEET MANAGEMENT</p><h1>Drivers</h1><p class="muted">Manage driver access and shipment assignments.</p></div><a class="button button-primary" href="{% url 'driver-create' %}">＋ Register driver</a></div>
+<section class="panel">
+  <div class="panel-heading"><div><h2>Driver directory</h2><p class="muted">{{ drivers|length }} registered drivers</p></div><a class="text-link" href="{% url 'live-tracking-dashboard' %}">Open live map →</a></div>
+  <div class="table-wrap"><table class="data-table"><thead><tr><th>Driver</th><th>Phone</th><th>Username</th><th>Assigned shipments</th><th>Access</th><th></th></tr></thead><tbody>
+    {% for driver in drivers %}<tr><td><strong>{{ driver.name }}</strong><small>{{ driver.email|default:"No email" }}</small></td><td>{{ driver.phone }}</td><td>{{ driver.user.username }}</td><td>{{ driver.assigned_shipments.all|length }}</td><td><span class="status-badge {% if driver.is_active and driver.user.is_active %}status-delivered{% else %}status-delayed{% endif %}">{% if driver.is_active and driver.user.is_active %}Active{% else %}Inactive{% endif %}</span></td><td><a class="text-link" href="{% url 'driver-edit' driver.pk %}">Edit</a></td></tr>
+    {% empty %}<tr><td colspan="6"><div class="empty-state"><span>♙</span><strong>No drivers registered</strong><small>Register a driver to assign shipments and share location.</small><a class="button button-primary button-small" href="{% url 'driver-create' %}">Register a driver</a></div></td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+{% endblock %}

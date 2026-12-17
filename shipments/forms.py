@@ -1,9 +1,12 @@
 from datetime import timedelta
 
 from django import forms
+from django.contrib.auth import get_user_model
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
 from django.utils import timezone
 
-from .models import Branch, Shipment, ShipmentStatus
+from .models import Branch, Driver, Shipment, ShipmentStatus
 
 
 class LoginForm(forms.Form):
@@ -80,3 +83,82 @@ class ShipmentStatusForm(forms.Form):
     status = forms.ChoiceField(choices=ShipmentStatus.choices)
     current_location = forms.CharField(max_length=120)
     remarks = forms.CharField(required=False, widget=forms.Textarea(attrs={"rows": 3}))
+
+
+class DriverAccountForm(forms.Form):
+    name = forms.CharField(max_length=120)
+    phone = forms.RegexField(
+        regex=r"^\+?[0-9][0-9\s().-]{5,30}$",
+        max_length=32,
+        error_messages={"invalid": "Enter a valid phone number."},
+    )
+    email = forms.EmailField()
+    username = forms.CharField(max_length=150)
+    password = forms.CharField(
+        required=False,
+        widget=forms.PasswordInput,
+        strip=False,
+        help_text="Set a password for the driver.",
+    )
+    is_active = forms.BooleanField(required=False, initial=True)
+
+    def __init__(self, *args, driver=None, **kwargs):
+        self.driver = driver
+        super().__init__(*args, **kwargs)
+        if driver:
+            self.fields["name"].initial = driver.name
+            self.fields["phone"].initial = driver.phone
+            self.fields["email"].initial = driver.email
+            self.fields["username"].initial = driver.user.username
+            self.fields["is_active"].initial = driver.is_active
+            self.fields["password"].help_text = "Leave blank to keep the current password."
+
+    def clean_username(self):
+        username = self.cleaned_data["username"]
+        user_model = get_user_model()
+        for validator in user_model._meta.get_field("username").validators:
+            validator(username)
+        users = user_model.objects.filter(username__iexact=username)
+        if self.driver:
+            users = users.exclude(pk=self.driver.user_id)
+        if users.exists():
+            raise ValidationError("That username is already in use.")
+        return username
+
+    def clean_password(self):
+        password = self.cleaned_data.get("password", "")
+        if not self.driver and not password:
+            raise ValidationError("A password is required for a new driver.")
+        if password:
+            user_model = get_user_model()
+            candidate = user_model(
+                username=self.cleaned_data.get("username", ""),
+                email=self.cleaned_data.get("email", ""),
+            )
+            validate_password(password, user=candidate)
+        return password
+
+
+class DriverAssignmentForm(forms.Form):
+    driver = forms.ModelChoiceField(
+        queryset=Driver.objects.none(),
+        required=False,
+        empty_label="Unassigned",
+    )
+
+    def __init__(self, *args, shipment, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["driver"].queryset = Driver.objects.filter(
+            is_active=True, user__is_active=True
+        ).order_by("name")
+        self.fields["driver"].initial = shipment.driver_id
+
+
+class GPSLocationForm(forms.Form):
+    latitude = forms.DecimalField(
+        max_digits=9, decimal_places=6, min_value=-90, max_value=90
+    )
+    longitude = forms.DecimalField(
+        max_digits=9, decimal_places=6, min_value=-180, max_value=180
+    )
+    accuracy = forms.DecimalField(max_digits=9, decimal_places=2, min_value=0)

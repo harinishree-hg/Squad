@@ -1,0 +1,30 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Driver route · PAPERTRAIL</title><link rel="stylesheet" href="{% static 'shipments/css/app.css' %}"></head>
+<body class="driver-page">
+  <header class="driver-header"><a class="brand" href="{% url 'driver-dashboard' %}"><span class="brand-mark">P</span><span>PAPERTRAIL<small>DRIVER PORTAL</small></span></a><div class="driver-header-user"><span>{{ driver.name }}</span><form method="post" action="{% url 'driver-logout' %}" data-driver-logout>{% csrf_token %}<button class="button button-light button-small" type="submit">Sign out</button></form></div></header>
+  <main class="driver-shell">
+    {% if messages %}<div class="messages">{% for message in messages %}<div class="message message-{{ message.tags }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+    <div class="welcome-row"><div><p class="eyebrow">YOUR ASSIGNED ROUTES</p><h1>Good to see you, {{ driver.name }}</h1><p class="muted">Share your actual device location while you’re carrying an assigned shipment.</p></div></div>
+    <div class="driver-location-notice"><span>◎</span><div><strong>Location sharing is always your choice.</strong><p>Start sharing only when you are ready. Your browser will ask for location permission.</p></div></div>
+    {% for shipment in shipments %}
+    <article class="panel driver-job-card" data-driver-shipment data-shipment-id="{{ shipment.pk }}" data-tracking-id="{{ shipment.tracking_id }}" data-start-url="{% url 'driver-start-tracking' shipment.pk %}" data-location-url="{% url 'driver-location-update' shipment.pk %}" data-stop-url="{% url 'driver-stop-tracking' shipment.pk %}" data-active="{% if shipment.active_tracking_session %}true{% else %}false{% endif %}" data-delivered="{% if shipment.status == 'Delivered' %}true{% else %}false{% endif %}">
+      <div class="driver-job-heading"><div><p class="eyebrow">SHIPMENT</p><h2>{{ shipment.tracking_id }}</h2></div><span class="status-badge status-{{ shipment.status|slugify }}">{{ shipment.status }}</span></div>
+      <div class="driver-job-route"><div><small>PICKUP</small><strong>{{ shipment.source_branch.name }}</strong><span>{{ shipment.source_branch.city }}</span></div><span>→</span><div><small>DELIVER TO</small><strong>{{ shipment.destination_branch.name }}</strong><span>{{ shipment.destination_branch.city }}</span></div></div>
+      <div class="driver-job-facts"><span>Expected delivery <strong>{{ shipment.expected_delivery_date|date:"M j, Y" }}</strong></span><span>Receiver <strong>{{ shipment.receiver_name }}</strong></span></div>
+      <div class="driver-csrf">{% csrf_token %}</div>
+      <div class="driver-share-controls">
+        <div class="driver-gps-status" data-gps-status aria-live="polite">{% if shipment.location_tracking_active %}Sharing is active. Start this page’s location watcher to continue.{% else %}Live location sharing is stopped or waiting to be resumed.{% endif %}</div>
+        <div class="driver-gps-readout"><strong data-gps-coordinates>{% if shipment.latest_driver_location %}{{ shipment.latest_driver_location.latitude }}, {{ shipment.latest_driver_location.longitude }}{% else %}No location shared{% endif %}</strong><small data-gps-accuracy>{% if shipment.latest_driver_location %}Last update {{ shipment.latest_driver_location.recorded_at|date:"M j, Y · g:i:s A" }} · accuracy ±{{ shipment.latest_driver_location.accuracy }} m{% endif %}</small></div>
+        <div class="driver-buttons"><button class="button button-primary" type="button" data-start {% if shipment.status == "Delivered" %}disabled{% endif %}>{% if shipment.active_tracking_session %}Resume Live Tracking{% else %}Start Live Tracking{% endif %}</button><button class="button button-light" type="button" data-stop {% if not shipment.active_tracking_session %}disabled{% endif %}>Stop Live Tracking</button></div>
+      </div>
+    </article>
+    {% empty %}
+    <section class="panel driver-empty"><span>▤</span><h2>No shipments assigned yet</h2><p class="muted">Your assigned shipments will appear here. Contact your administrator if you expected a route.</p></section>
+    {% endfor %}
+    <p class="driver-footer-note">GPS requires location permission and a secure HTTPS connection on mobile devices. Standard browser location controls remain available at all times.</p>
+  </main>
+  <script src="{% static 'shipments/js/driver-tracking.js' %}" defer></script>
+</body>
+</html>

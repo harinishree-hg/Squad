@@ -200,6 +200,7 @@ textarea { resize: vertical; }
 .public-header .brand-mark { width: 32px; height: 32px; }
 .header-login { color: #65748b; font-size: 11px; font-weight: 600; }
 .header-login span { padding-left: 5px; color: var(--blue); }
+.public-login-links { display: flex; align-items: center; gap: 18px; }
 .tracking-shell { max-width: 1030px; margin: 0 auto; padding: 39px 24px 22px; }
 .tracking-hero { position: relative; min-height: 238px; overflow: hidden; display: flex; align-items: center; padding: 31px 48px; border: 1px solid #dce7f7; border-radius: 13px; background: linear-gradient(110deg, #eff5ff 0%, #f8faff 53%, #ebf2ff 100%); }
 .hero-copy { position: relative; z-index: 1; max-width: 530px; }
@@ -344,4 +345,98 @@ textarea { resize: vertical; }
   .timeline-head { align-items: flex-start; flex-direction: column; gap: 4px; }
   .public-footer { flex-direction: column; }
   .login-card { padding: 30px 24px; }
+  .public-login-links { gap: 10px; }
+  .header-login { font-size: 9px; }
+}
+
+.assignment-panel, .gps-history-panel { margin-top: 17px; }
+.assignment-content { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, .75fr); align-items: center; gap: 18px; padding: 0 22px 20px; }
+.assigned-driver { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.assigned-driver > div { display: grid; min-width: 0; gap: 4px; }
+.assigned-driver strong { color: var(--navy); font-size: 11px; }
+.assigned-driver small { overflow: hidden; color: var(--muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.assignment-form { display: flex; align-items: flex-end; gap: 9px; }
+.assignment-form .field { flex: 1; }
+.gps-history-panel .empty-state { min-height: 120px; }
+.pagination { display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 12px 18px; border-top: 1px solid #f0f2f5; color: #78869a; font-size: 10px; }
+
+.live-location-section { margin-top: 19px; padding-top: 2px; border-top: 1px solid #eff2f5; }
+.live-location-section .panel-heading { padding: 18px 24px 12px; }
+.live-location-section .panel-heading h3 { margin: 0 0 4px; color: var(--navy); font: 700 13px "Manrope", sans-serif; }
+.gps-state { display: inline-flex; align-items: center; gap: 7px; color: #78869a; font-size: 10px; white-space: nowrap; }
+.gps-state > span { width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: #abb5c2; }
+.gps-state.is-active { color: #13744f; }
+.gps-state.is-active > span { background: #27a974; box-shadow: 0 0 0 3px #27a97422; }
+.gps-state.is-stale { color: #a76e17; }
+.gps-state.is-stale > span { background: #d29737; }
+.gps-location-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 17px; padding: 0 24px 13px; }
+.gps-location-summary strong { color: #46556a; font: 600 11px "Manrope", sans-serif; }
+.gps-location-summary span, .gps-location-summary small { color: #8995a5; font-size: 10px; }
+.map-empty { margin: 0 24px 17px; padding: 24px 15px; border: 1px dashed #dbe3ec; border-radius: 8px; background: #fafbfd; color: #8491a3; font-size: 11px; text-align: center; }
+.live-map { height: 340px; margin: 0 24px 19px; overflow: hidden; border: 1px solid #e8edf3; border-radius: 8px; background: #eef2f6; }
+.live-map[hidden] { display: none; }
+.admin-live-map { height: 400px; margin-top: 2px; }
+.live-admin-panel .map-empty { margin-top: 0; }
+.leaflet-container { z-index: 1; font-family: "DM Sans", "Segoe UI", sans-serif; }
+
+.driver-page { min-height: 100vh; background: var(--canvas); }
+.driver-header { height: 67px; display: flex; align-items: center; justify-content: space-between; padding: 0 max(calc((100vw - 1060px) / 2), 5vw); border-bottom: 1px solid var(--line); background: white; }
+.driver-header .brand { font-size: 13px; }
+.driver-header-user { display: flex; align-items: center; gap: 15px; color: #596980; font-size: 11px; }
+.driver-header-user form { margin: 0; }
+.driver-shell { width: min(100% - 34px, 930px); margin: 0 auto; padding: 34px 0 50px; }
+.driver-shell .welcome-row { margin-bottom: 17px; }
+.driver-location-notice { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 17px; padding: 14px 16px; border: 1px solid #dfe9f8; border-radius: 8px; background: #f0f5ff; }
+.driver-location-notice > span { color: var(--blue); font-size: 20px; }
+.driver-location-notice strong { color: var(--navy); font-size: 11px; }
+.driver-location-notice p { margin: 4px 0 0; color: #758398; font-size: 10px; line-height: 1.6; }
+.driver-job-card { margin-bottom: 15px; padding: 19px 21px; }
+.driver-job-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.driver-job-heading .eyebrow { margin-bottom: 4px; color: #8c98a9; font-size: 8px; }
+.driver-job-heading h2 { margin: 0; color: var(--navy); font: 800 17px "Manrope", sans-serif; }
+.driver-job-route { display: grid; grid-template-columns: 1fr 30px 1fr; align-items: center; gap: 8px; margin: 17px 0; padding: 15px; border: 1px solid #edf0f4; border-radius: 7px; background: #fafbfd; }
+.driver-job-route > div { display: grid; gap: 5px; }
+.driver-job-route > div small { color: #8c98a9; font-size: 8px; font-weight: 700; letter-spacing: .1em; }
+.driver-job-route > div strong { color: var(--navy); font: 700 11px "Manrope", sans-serif; }
+.driver-job-route > div span { color: var(--muted); font-size: 10px; }
+.driver-job-route > span { color: #9daabd; text-align: center; }
+.driver-job-facts { display: flex; flex-wrap: wrap; gap: 8px 25px; padding-bottom: 15px; color: #7c899b; font-size: 10px; }
+.driver-job-facts strong { padding-left: 4px; color: #46556a; font-weight: 600; }
+.driver-share-controls { padding-top: 14px; border-top: 1px solid #edf0f4; }
+.driver-gps-status { min-height: 18px; margin-bottom: 10px; color: #65748b; font-size: 11px; }
+.driver-gps-status.is-error { color: #bb4444; }
+.driver-gps-status.is-success { color: #18764f; }
+.driver-gps-readout { display: grid; gap: 4px; margin-bottom: 12px; }
+.driver-gps-readout strong { color: var(--navy); font: 600 12px "Manrope", sans-serif; overflow-wrap: anywhere; }
+.driver-gps-readout small { color: #8895a6; font-size: 10px; }
+.driver-buttons { display: flex; flex-wrap: wrap; gap: 9px; }
+.button:disabled { cursor: not-allowed; opacity: .48; transform: none; }
+.driver-empty { display: grid; justify-items: center; padding: 37px 20px; text-align: center; }
+.driver-empty > span { margin-bottom: 8px; color: #9cb3d3; font-size: 25px; }
+.driver-empty h2 { margin-bottom: 7px; color: var(--navy); font: 700 14px "Manrope", sans-serif; }
+.driver-empty p { max-width: 380px; margin: 0; }
+.driver-footer-note { margin: 18px 2px 0; color: #929eae; font-size: 9px; line-height: 1.6; }
+.driver-csrf { display: none; }
+.check-field { display: flex; align-items: center; gap: 9px; }
+.check-field input { width: 16px; min-height: 16px; height: 16px; accent-color: var(--blue); }
+.check-field label { cursor: pointer; }
+
+@media (max-width: 760px) {
+  .assignment-content { grid-template-columns: 1fr; }
+  .driver-header { padding: 0 17px; }
+}
+@media (max-width: 520px) {
+  .assignment-content { padding-right: 14px; padding-left: 14px; }
+  .assignment-form { align-items: stretch; flex-direction: column; }
+  .assignment-form .button { width: 100%; }
+  .live-location-section .panel-heading { align-items: flex-start; flex-direction: column; padding: 15px; }
+  .gps-location-summary { padding-right: 15px; padding-left: 15px; }
+  .live-map { height: 280px; margin-right: 15px; margin-left: 15px; }
+  .map-empty { margin-right: 15px; margin-left: 15px; }
+  .driver-shell { width: min(100% - 24px, 930px); padding-top: 23px; }
+  .driver-header { padding: 0 12px; }
+  .driver-header-user { gap: 8px; font-size: 10px; }
+  .driver-job-card { padding: 15px; }
+  .driver-buttons .button { flex: 1; padding: 0 9px; font-size: 10px; }
+  .admin-live-map { height: 300px; }
 }

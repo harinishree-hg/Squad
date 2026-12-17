@@ -20,6 +20,19 @@
     </form>
   </section>
 </div>
+<section class="panel assignment-panel">
+  <div class="panel-heading"><div><h2>Driver assignment</h2><p class="muted">Only the assigned, active driver can share GPS for this shipment.</p></div><a class="text-link" href="{% url 'live-tracking-dashboard' %}">Live fleet map →</a></div>
+  <div class="assignment-content">
+    <div class="assigned-driver">{% if shipment.driver %}<span class="avatar">{{ shipment.driver.name|slice:":1"|upper }}</span><div><strong>{{ shipment.driver.name }}</strong><small>{{ shipment.driver.phone }} · {{ shipment.driver.email|default:"No email" }}</small></div><span class="status-badge {% if shipment.driver.is_active and shipment.driver.user.is_active %}status-delivered{% else %}status-delayed{% endif %}">{% if shipment.driver.is_active and shipment.driver.user.is_active %}Active{% else %}Inactive{% endif %}</span>{% else %}<span class="muted">No driver assigned</span>{% endif %}</div>
+    <form method="post" action="{% url 'shipment-assign-driver' shipment.tracking_id %}" class="assignment-form">{% csrf_token %}<div class="field"><label for="{{ assignment_form.driver.id_for_label }}">Assign active driver</label>{{ assignment_form.driver }}</div><button class="button button-dark button-small" type="submit">Save assignment</button></form>
+  </div>
+</section>
+<section class="panel gps-history-panel"><div class="panel-heading"><div><h2>GPS location history</h2><p class="muted">Stored device locations associated with this shipment.</p></div><span class="history-count">{{ gps_history_page.paginator.count }} points</span></div>
+  <div class="table-wrap"><table class="data-table"><thead><tr><th>Recorded</th><th>Driver</th><th>Latitude</th><th>Longitude</th><th>Accuracy</th></tr></thead><tbody>
+    {% for point in gps_history_page %}<tr><td>{{ point.recorded_at|date:"M j, Y · g:i:s A" }}</td><td>{{ point.driver.name }}</td><td>{{ point.latitude }}</td><td>{{ point.longitude }}</td><td>±{{ point.accuracy }} m</td></tr>{% empty %}<tr><td colspan="5"><div class="empty-state"><span>◎</span><strong>No GPS points recorded</strong><small>Location history appears after an assigned driver starts sharing.</small></div></td></tr>{% endfor %}
+  </tbody></table></div>
+  {% if gps_history_page.has_other_pages %}<nav class="pagination" aria-label="GPS history pages">{% if gps_history_page.has_previous %}<a class="button button-light button-small" href="?gps_page={{ gps_history_page.previous_page_number }}">← Newer</a>{% endif %}<span>Page {{ gps_history_page.number }} of {{ gps_history_page.paginator.num_pages }}</span>{% if gps_history_page.has_next %}<a class="button button-light button-small" href="?gps_page={{ gps_history_page.next_page_number }}">Older →</a>{% endif %}</nav>{% endif %}
+</section>
 <section class="panel history-panel"><div class="panel-heading"><div><h2>Tracking history</h2><p class="muted">A permanent record of shipment progress.</p></div><span class="history-count">{{ shipment.history.count }} updates</span></div>
   <ol class="timeline">{% for item in shipment.history.all %}
     <li class="timeline-item"><span class="timeline-marker {% if forloop.last %}timeline-current{% endif %}"></span><div class="timeline-content"><div class="timeline-head"><strong>{% if item.previous_status %}{{ item.previous_status }} <span>→</span> {% endif %}{{ item.new_status }}</strong><time>{{ item.updated_at|date:"M j, Y · g:i A" }}</time></div><p class="timeline-location">⌖ {{ item.location|default:"Location not provided" }}</p>{% if item.remarks %}<p class="timeline-remark">{{ item.remarks }}</p>{% endif %}</div></li>

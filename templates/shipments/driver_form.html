@@ -1,0 +1,21 @@
+{% extends "shipments/base.html" %}
+{% block title %}{% if is_create %}Register driver{% else %}Edit driver{% endif %}{% endblock %}
+{% block page_heading %}{% if is_create %}Register driver{% else %}Edit driver{% endif %}{% endblock %}
+{% block content %}
+<div class="welcome-row"><div><p class="eyebrow">FLEET MANAGEMENT</p><h1>{% if is_create %}Register a driver{% else %}Edit {{ driver.name }}{% endif %}</h1><p class="muted">{% if is_create %}Create a driver account with secure Django password hashing.{% else %}Update the driver profile, login, or access status.{% endif %}</p></div></div>
+<form method="post" class="panel form-panel">{% csrf_token %}
+  {% if form.non_field_errors %}<div class="message message-error">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="form-section"><h2>Driver information</h2><p class="muted">Contact information is only visible to signed-in staff.</p><div class="form-grid">
+    {% for field in form %}{% if field.name == "name" or field.name == "phone" or field.name == "email" %}
+    <div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.errors %}<div class="field-error">{{ field.errors|join:", " }}</div>{% endif %}</div>
+    {% endif %}{% endfor %}
+  </div></div>
+  <div class="form-section"><h2>Driver login</h2><p class="muted">The password is never displayed after it is saved.</p><div class="form-grid">
+    {% for field in form %}{% if field.name == "username" or field.name == "password" %}
+    <div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{% if field.errors %}<div class="field-error">{{ field.errors|join:", " }}</div>{% endif %}</div>
+    {% endif %}{% endfor %}
+  </div></div>
+  <div class="form-section"><div class="field check-field">{{ form.is_active }}<label for="{{ form.is_active.id_for_label }}">Driver account is active</label></div>{% if form.is_active.errors %}<div class="field-error">{{ form.is_active.errors|join:", " }}</div>{% endif %}</div>
+  <div class="form-actions"><a class="button button-light" href="{% url 'driver-list' %}">Cancel</a><button class="button button-primary" type="submit">{% if is_create %}Register driver{% else %}Save driver{% endif %} <span>→</span></button></div>
+</form>
+{% endblock %}

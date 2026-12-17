@@ -7,7 +7,14 @@
   const trackingId = result.dataset.trackingId;
   const apiUrl = result.dataset.apiUrl;
   const wsPath = result.dataset.wsPath;
+  const mapElement = document.getElementById("live-shipment-map");
+  const mapEmpty = document.getElementById("live-map-empty");
+  const gpsState = document.getElementById("gps-sharing-state");
   let socket;
+  let map;
+  let marker;
+  let latestLiveLocation;
+  let trackingActive = false;
   let pollingTimer;
   let reconnectTimer;
   let stopped = false;
@@ -16,6 +23,90 @@
     dateStyle: "medium",
     timeStyle: "short",
   }).format(new Date(value));
+
+  const renderLocation = (location, active) => {
+    latestLiveLocation = location;
+    trackingActive = Boolean(active);
+    gpsState.classList.toggle("is-active", Boolean(active && location && !location.is_stale));
+    gpsState.classList.toggle("is-stale", Boolean(location && location.is_stale));
+    gpsState.dataset.active = active ? "true" : "false";
+    if (active && !location) {
+      gpsState.innerHTML = "<span></span>Waiting for driver GPS";
+    } else if (active && location && !location.is_stale) {
+      gpsState.innerHTML = "<span></span>Live location sharing";
+    } else if (location && location.is_stale) {
+      gpsState.innerHTML = "<span></span>Last location is stale";
+    } else if (location) {
+      gpsState.innerHTML = "<span></span>Sharing stopped · last known location";
+    } else {
+      gpsState.innerHTML = "<span></span>Not currently sharing";
+    }
+
+    if (!location) {
+      document.getElementById("gps-coordinates").textContent =
+        "Location has not been shared yet.";
+      document.getElementById("gps-location-time").textContent =
+        "No GPS update received";
+      document.getElementById("gps-accuracy").textContent = "";
+      mapElement.hidden = true;
+      mapEmpty.hidden = false;
+      mapEmpty.textContent = active
+        ? "Waiting for the driver’s first GPS update…"
+        : "The map will appear when the driver shares a GPS location.";
+      if (map && marker) {
+        map.removeLayer(marker);
+        marker = undefined;
+      }
+      return;
+    }
+
+    const latitude = Number(location.latitude);
+    const longitude = Number(location.longitude);
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
+    document.getElementById("gps-coordinates").textContent =
+      `${latitude.toFixed(6)}, ${longitude.toFixed(6)}`;
+    document.getElementById("gps-location-time").textContent =
+      `Last update ${formatDate(location.recorded_at)}`;
+    document.getElementById("gps-accuracy").textContent =
+      `GPS accuracy ±${Number(location.accuracy).toFixed(0)} m`;
+
+    if (!window.L) {
+      mapEmpty.hidden = false;
+      mapEmpty.textContent = "The map could not load; the GPS coordinates are still available.";
+      return;
+    }
+    mapEmpty.hidden = true;
+    mapElement.hidden = false;
+    const point = [latitude, longitude];
+    if (!map) {
+      map = window.L.map(mapElement).setView(point, 15);
+      window.L.tileLayer("https://tile.openstreetmap.de/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution:
+          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      }).addTo(map);
+      marker = window.L.circleMarker(point, {
+        radius: 9,
+        color: "#fff",
+        weight: 3,
+        fillColor: "#2874e8",
+        fillOpacity: 1,
+      }).addTo(map).bindPopup(`Shipment ${trackingId}`);
+      window.setTimeout(() => map.invalidateSize(), 0);
+    } else if (!marker) {
+      map.setView(point, 15);
+      marker = window.L.circleMarker(point, {
+        radius: 9,
+        color: "#fff",
+        weight: 3,
+        fillColor: "#2874e8",
+        fillOpacity: 1,
+      }).addTo(map).bindPopup(`Shipment ${trackingId}`);
+    } else {
+      marker.setLatLng(point);
+      map.panTo(point, { animate: true, duration: 0.6 });
+    }
+  };
 
   const renderHistory = (history) => {
     timeline.replaceChildren();
@@ -69,6 +160,7 @@
       { dateStyle: "medium" },
     ).format(new Date(`${data.expected_delivery_date}T00:00:00`));
     renderHistory(data.history);
+    renderLocation(data.live_location, data.tracking_active);
   };
 
   const poll = async () => {
@@ -115,7 +207,12 @@
     });
     socket.addEventListener("message", (event) => {
       const data = JSON.parse(event.data);
-      if (data.tracking_id === trackingId) renderUpdate(data);
+      if (data.tracking_id !== trackingId) return;
+      if (data.event === "gps_location" || data.event === "tracking_state") {
+        renderLocation(data.live_location, data.tracking_active);
+        return;
+      }
+      renderUpdate(data);
     });
     socket.addEventListener("close", startFallback);
     socket.addEventListener("error", () => socket.close());
@@ -127,5 +224,18 @@
     if (reconnectTimer) window.clearTimeout(reconnectTimer);
     if (socket && socket.readyState < WebSocket.CLOSING) socket.close();
   });
+  const initialLocation = JSON.parse(
+    document.getElementById("initial-live-location").textContent,
+  );
+  renderLocation(initialLocation, gpsState.dataset.active === "true");
+  window.setInterval(() => {
+    if (
+      latestLiveLocation
+      && !latestLiveLocation.is_stale
+      && Date.now() - new Date(latestLiveLocation.recorded_at).getTime() > 90000
+    ) {
+      renderLocation({ ...latestLiveLocation, is_stale: true }, trackingActive);
+    }
+  }, 15000);
   connect();
 })();

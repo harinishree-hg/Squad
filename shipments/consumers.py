@@ -23,3 +23,9 @@ class ShipmentTrackingConsumer(AsyncJsonWebsocketConsumer):
 
     async def shipment_update(self, event):
         await self.send_json(event["payload"])
+
+    async def gps_location(self, event):
+        await self.send_json(event["payload"])
+
+    async def tracking_state(self, event):
+        await self.send_json(event["payload"])

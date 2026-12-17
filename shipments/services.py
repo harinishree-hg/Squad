@@ -1,7 +1,14 @@
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.utils import timezone
 
-from .models import Shipment, ShipmentStatus, ShipmentTrackingHistory
+from .models import (
+    Driver,
+    DriverTrackingSession,
+    Shipment,
+    ShipmentStatus,
+    ShipmentTrackingHistory,
+)
 
 STATUS_TRANSITIONS = {
     ShipmentStatus.PENDING: {ShipmentStatus.PICKED_UP, ShipmentStatus.DELAYED},
@@ -51,3 +58,14 @@ def set_shipment_status(shipment, *, status, location, remarks):
                 remarks=remarks.strip(),
             )
     return shipment
+
+
+def stop_active_tracking(shipment=None, driver=None):
+    if shipment is None and driver is None:
+        raise ValueError("A shipment or driver is required to stop tracking.")
+    sessions = DriverTrackingSession.objects.filter(stopped_at__isnull=True)
+    if shipment is not None:
+        sessions = sessions.filter(shipment=shipment)
+    if driver is not None:
+        sessions = sessions.filter(driver=driver)
+    return sessions.update(stopped_at=timezone.now()) > 0

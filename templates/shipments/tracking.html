@@ -1,9 +1,9 @@
 {% load static %}
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Track a shipment · PAPERTRAIL</title><link rel="stylesheet" href="{% static 'shipments/css/app.css' %}"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Track a shipment · PAPERTRAIL</title><link rel="stylesheet" href="{% static 'shipments/css/app.css' %}">{% if shipment %}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">{% endif %}</head>
 <body class="tracking-page">
-  <header class="public-header"><a class="brand" href="{% url 'track' %}"><span class="brand-mark">P</span><span>PAPERTRAIL<small>BRANCH LOGISTICS</small></span></a><a href="{% url 'login' %}" class="header-login">Admin sign in <span>↗</span></a></header>
+  <header class="public-header"><a class="brand" href="{% url 'track' %}"><span class="brand-mark">P</span><span>PAPERTRAIL<small>BRANCH LOGISTICS</small></span></a><div class="public-login-links"><a href="{% url 'driver-login' %}" class="header-login">Driver portal <span>↗</span></a><a href="{% url 'login' %}" class="header-login">Admin sign in <span>↗</span></a></div></header>
   <main class="tracking-shell">
     <section class="tracking-hero"><div class="hero-copy"><p class="eyebrow"><span class="live-dot"></span> SHIPMENT VISIBILITY</p><h1>Your shipment,<br><em>every step of the way.</em></h1><p>Enter your tracking ID to see the latest journey updates from our branch network.</p></div><div class="hero-art" aria-hidden="true"><div class="paper-sheet sheet-back"></div><div class="paper-sheet sheet-front"><span class="paper-lines"></span><span class="paper-stamp">PT<br>✦</span><span class="paper-label">DUNDER<br>MIFFLIN</span></div><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit-dot"></div></div></section>
     <form method="get" class="track-search"><div class="search-field"><label for="tracking_id">TRACKING ID</label><div><span class="search-icon">⌕</span><input type="text" name="tracking_id" id="tracking_id" value="{{ tracking_id }}" placeholder="e.g. PT20260001" autocomplete="off" required></div></div><button class="button button-primary" type="submit">Track shipment <span>→</span></button></form>
@@ -13,6 +13,13 @@
       <div class="result-heading"><div><p class="eyebrow">TRACKING ID</p><h2>{{ shipment.tracking_id }}</h2></div><span id="live-indicator" class="connection-state"><span></span> Connecting live</span></div>
       <div class="result-summary"><div class="status-symbol" id="status-symbol">↗</div><div class="summary-copy"><span class="eyebrow">CURRENT STATUS</span><h3 id="current-status">{{ shipment.status }}</h3><p id="current-location">⌖ {{ shipment.current_location|default:"Location not yet updated" }}</p></div><div class="delivery-date"><small>EXPECTED DELIVERY</small><strong id="expected-date">{{ shipment.expected_delivery_date|date:"M j, Y" }}</strong></div></div>
       <div class="public-route"><div><span class="route-dot"></span><small>FROM</small><strong id="source-branch">{{ shipment.source_branch.name }}</strong><span>{{ shipment.source_branch.city }}</span></div><span class="route-connector">···········→</span><div><span class="route-dot route-dot-dest"></span><small>TO</small><strong id="destination-branch">{{ shipment.destination_branch.name }}</strong><span>{{ shipment.destination_branch.city }}</span></div></div>
+      <section class="live-location-section">
+        <div class="panel-heading"><div><h3>Live Shipment Location</h3><p class="muted">GPS is shared by the assigned driver while live tracking is active.</p></div><span id="gps-sharing-state" class="gps-state" data-active="{{ shipment.public_tracking.tracking_active|yesno:'true,false' }}"><span></span>{% if shipment.public_tracking.tracking_active %}Waiting for driver GPS{% else %}Not currently sharing{% endif %}</span></div>
+        <div class="gps-location-summary"><strong id="gps-coordinates">Location has not been shared yet.</strong><span id="gps-location-time">No GPS update received</span><small id="gps-accuracy"></small></div>
+        <div id="live-map-empty" class="map-empty">{% if shipment.public_tracking.tracking_active %}Waiting for the driver’s first GPS update…{% else %}The map will appear when the driver shares a GPS location.{% endif %}</div>
+        <div id="live-shipment-map" class="live-map" aria-label="Live shipment location map" hidden></div>
+        {{ shipment.public_tracking.live_location|json_script:"initial-live-location" }}
+      </section>
       <div class="public-history"><div class="panel-heading"><div><h3>Journey updates</h3><p class="muted">Updates refresh automatically as your shipment moves.</p></div></div><ol class="timeline" id="tracking-timeline">
         {% for item in shipment.history.all %}<li class="timeline-item"><span class="timeline-marker {% if forloop.last %}timeline-current{% endif %}"></span><div class="timeline-content"><div class="timeline-head"><strong>{% if item.previous_status %}{{ item.previous_status }} <span>→</span> {% endif %}{{ item.new_status }}</strong><time>{{ item.updated_at|date:"M j, Y · g:i A" }}</time></div><p class="timeline-location">⌖ {{ item.location|default:"Location not provided" }}</p>{% if item.remarks %}<p class="timeline-remark">{{ item.remarks }}</p>{% endif %}</div></li>{% empty %}<li class="muted">No journey updates yet.</li>{% endfor %}
       </ol></div>
@@ -23,6 +30,6 @@
     {% endif %}
     <footer class="public-footer"><span>© PAPERTRAIL · DUNDER MIFFLIN LOGISTICS</span><span>Every sheet has a story.</span></footer>
   </main>
-  {% if shipment %}<script src="{% static 'shipments/js/tracking.js' %}" defer></script>{% endif %}
+  {% if shipment %}<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script><script src="{% static 'shipments/js/tracking.js' %}" defer></script>{% endif %}
 </body>
 </html>

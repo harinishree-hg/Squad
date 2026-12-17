@@ -69,6 +69,7 @@ class ShipmentWorkflowTests(TransactionTestCase):
         shipment = self.create_shipment()
         page = self.client.get(reverse("track"), {"tracking_id": shipment.tracking_id})
         self.assertContains(page, shipment.tracking_id)
+        self.assertContains(page, "Live Shipment Location")
         response = self.client.get(
             reverse("shipment-api", args=[shipment.tracking_id])
         )
@@ -117,7 +118,9 @@ class ShipmentWorkflowTests(TransactionTestCase):
 
         async def verify_live_updates():
             communicator = WebsocketCommunicator(
-                application, f"/ws/shipments/{shipment.tracking_id}/"
+                application,
+                f"/ws/shipments/{shipment.tracking_id}/",
+                headers=[(b"origin", b"http://127.0.0.1")],
             )
             connected, _ = await communicator.connect()
             self.assertTrue(connected)

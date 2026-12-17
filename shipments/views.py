@@ -7,18 +7,27 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Count, Q
 from django.http import JsonResponse
+from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from .forms import BranchForm, LoginForm, ShipmentForm, ShipmentStatusForm
+from .forms import (
+    BranchForm,
+    DriverAssignmentForm,
+    LoginForm,
+    ShipmentForm,
+    ShipmentStatusForm,
+)
 from .models import Branch, Shipment, ShipmentStatus, ShipmentTrackingHistory
-from .services import set_shipment_status
+from .gps import shipment_live_state
+from .notifications import broadcast_tracking_state
+from .services import set_shipment_status, stop_active_tracking
 
 
 def tracking_payload(shipment):
-    return {
+    payload = {
         "tracking_id": shipment.tracking_id,
         "status": shipment.status,
         "source_branch": shipment.source_branch.name,
@@ -37,6 +46,8 @@ def tracking_payload(shipment):
             for item in shipment.history.all()
         ],
     }
+    payload.update(shipment_live_state(shipment))
+    return payload
 
 
 def tracking_page(request):
@@ -172,13 +183,22 @@ def shipment_create(request):
 def shipment_detail(request, tracking_id):
     shipment = get_object_or_404(
         Shipment.objects.select_related("source_branch", "destination_branch")
-        .prefetch_related("history"),
+        .select_related("driver", "driver__user")
+        .prefetch_related("history", "gps_locations", "driver_tracking_sessions"),
         tracking_id=tracking_id,
     )
+    gps_history_page = Paginator(
+        shipment.gps_locations.select_related("driver"), 50
+    ).get_page(request.GET.get("gps_page"))
     return render(
         request,
         "shipments/shipment_detail.html",
-        {"shipment": shipment, "shipment_statuses": ShipmentStatus.choices},
+        {
+            "shipment": shipment,
+            "shipment_statuses": ShipmentStatus.choices,
+            "gps_history_page": gps_history_page,
+            "assignment_form": DriverAssignmentForm(shipment=shipment),
+        },
     )
 
 
@@ -202,7 +222,13 @@ def shipment_edit(request, tracking_id):
 def _broadcast_shipment(shipment):
     async_to_sync(get_channel_layer().group_send)(
         f"shipment_{shipment.tracking_id.lower()}",
-        {"type": "shipment.update", "payload": tracking_payload(shipment)},
+        {
+            "type": "shipment.update",
+            "payload": {
+                **tracking_payload(shipment),
+                "event": "shipment_update",
+            },
+        },
     )
 
 
@@ -234,6 +260,11 @@ def shipment_status_update(request, tracking_id):
                     or bool(form.cleaned_data["remarks"].strip())
                 )
                 if changed:
+                    if shipment.status == ShipmentStatus.DELIVERED:
+                        if stop_active_tracking(shipment=shipment):
+                            transaction.on_commit(
+                                lambda: broadcast_tracking_state(shipment, active=False)
+                            )
                     transaction.on_commit(lambda: _broadcast_shipment(shipment))
         except ValidationError as error:
             messages.error(request, " ".join(error.messages))

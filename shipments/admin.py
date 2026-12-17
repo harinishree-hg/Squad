@@ -34,8 +34,12 @@ class ShipmentAdmin(admin.ModelAdmin):
     readonly_fields = (
         "tracking_id",
         "status",
+        "driver",
         "current_location",
         "created_at",
         "updated_at",
     )
     inlines = [ShipmentTrackingHistoryInline]
+
+    def has_delete_permission(self, request, obj=None):
+        return False
